@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Verschiebung der Normalparabel entlang der y-Achse</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    #steuerung {
+      margin-bottom: 10px;
+    }
+
+    #steuerung label {
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    #funktion,
+    #scheitel {
+      margin-top: 5px;
+      font-size: 1.1rem;
+    }
+
+    #optionen {
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    canvas {
+      border: 1px solid #555;
+      background-color: #ffffff;
+      display: block;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Verschiebung der Normalparabel: f(x) = x² + e</h1>
+
+  <div id="steuerung">
+    <label for="sliderE">Parameter e:</label>
+    <input type="range" id="sliderE" min="-5" max="5" step="0.5" value="0">
+    <span id="eValue">0</span>
+
+    <div id="funktion">f(x) = x²</div>
+    <div id="scheitel">Scheitelpunkt S(0 | 0)</div>
+
+    <div id="optionen">
+      <label style="font-weight: normal;">
+        <input type="checkbox" id="showNormal" checked>
+        Normalparabel f(x) = x² einblenden
+      </label>
+    </div>
+  </div>
+
+  <canvas id="graph" width="600" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById('graph');
+    const ctx = canvas.getContext('2d');
+
+    const sliderE = document.getElementById('sliderE');
+    const eValueSpan = document.getElementById('eValue');
+    const funktionDiv = document.getElementById('funktion');
+    const scheitelDiv = document.getElementById('scheitel');
+    const showNormalCheckbox = document.getElementById('showNormal');
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    // Skalierung: 1 Einheit = 40 Pixel
+    const scale = 40;
+
+    // Ursprung in der Mitte des Canvas
+    const originX = width / 2;
+    const originY = height / 2;
+
+    function mathToCanvasX(x) {
+      return originX + x * scale;
+    }
+
+    function mathToCanvasY(y) {
+      return originY - y * scale;
+    }
+
+    // Kariertes Raster, an den Achsen ausgerichtet
+    function drawGrid() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+
+      // Vertikale Linien: von der y-Achse nach rechts
+      for (let x = originX; x <= width; x += scale) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+      // Vertikale Linien: von der y-Achse nach links
+      for (let x = originX - scale; x >= 0; x -= scale) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+
+      // Horizontale Linien: von der x-Achse nach unten
+      for (let y = originY; y <= height; y += scale) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      // Horizontale Linien: von der x-Achse nach oben
+      for (let y = originY - scale; y >= 0; y -= scale) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+
+      ctx.strokeStyle = '#ddd';
+      ctx.stroke();
+    }
+
+    function drawAxes() {
+      ctx.beginPath();
+      // x-Achse
+      ctx.moveTo(0, originY);
+      ctx.lineTo(width, originY);
+
+      // y-Achse
+      ctx.moveTo(originX, 0);
+      ctx.lineTo(originX, height);
+
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Pfeile
+      const arrowSize = 8;
+
+      // Pfeil auf x-Achse (rechts)
+      ctx.beginPath();
+      ctx.moveTo(width - arrowSize, originY - arrowSize / 2);
+      ctx.lineTo(width, originY);
+      ctx.lineTo(width - arrowSize, originY + arrowSize / 2);
+      ctx.stroke();
+
+      // Pfeil auf y-Achse (oben)
+      ctx.beginPath();
+      ctx.moveTo(originX - arrowSize / 2, arrowSize);
+      ctx.lineTo(originX, 0);
+      ctx.lineTo(originX + arrowSize / 2, arrowSize);
+      ctx.stroke();
+
+      // Beschriftung der Achsen
+      ctx.font = '14px Arial';
+      ctx.fillStyle = '#000';
+      ctx.fillText('x', width - 15, originY - 10);
+      ctx.fillText('y', originX + 10, 15);
+
+      // Skalenbeschriftung (ganzzahlige Einheiten)
+      ctx.font = '11px Arial';
+      ctx.fillStyle = '#000';
+
+      const maxX = Math.floor(width / (2 * scale));
+      const maxY = Math.floor(height / (2 * scale));
+
+      // x-Skala
+      for (let i = -maxX; i <= maxX; i++) {
+        if (i === 0) continue;
+        const x = mathToCanvasX(i);
+        ctx.beginPath();
+        ctx.moveTo(x, originY - 3);
+        ctx.lineTo(x, originY + 3);
+        ctx.strokeStyle = '#000';
+        ctx.stroke();
+        ctx.fillText(i.toString(), x - 3, originY + 15);
+      }
+
+      // y-Skala
+      for (let j = -maxY; j <= maxY; j++) {
+        if (j === 0) continue;
+        const y = mathToCanvasY(j);
+        ctx.beginPath();
+        ctx.moveTo(originX - 3, y);
+        ctx.lineTo(originX + 3, y);
+        ctx.strokeStyle = '#000';
+        ctx.stroke();
+        ctx.fillText(j.toString(), originX + 6, y + 3);
+      }
+    }
+
+    function drawParabola(e, color, lineWidth = 2) {
+      ctx.beginPath();
+
+      const xMin = -width / (2 * scale);
+      const xMax = width / (2 * scale);
+      const step = 0.02; // kleiner Schritt für glatte Kurve
+
+      let firstPoint = true;
+      for (let x = xMin; x <= xMax; x += step) {
+        const y = x * x + e;
+        const canvasX = mathToCanvasX(x);
+        const canvasY = mathToCanvasY(y);
+
+        if (firstPoint) {
+          ctx.moveTo(canvasX, canvasY);
+          firstPoint = false;
+        } else {
+          ctx.lineTo(canvasX, canvasY);
+        }
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+
+    function drawVertex(e) {
+      const x = 0;
+      const y = e;
+      const cx = mathToCanvasX(x);
+      const cy = mathToCanvasY(y);
+
+      // Punkt einzeichnen
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, 2 * Math.PI);
+      ctx.fillStyle = '#d00';
+      ctx.fill();
+
+      // Beschriftung "S"
+      ctx.font = '12px Arial';
+      ctx.fillStyle = '#d00';
+      ctx.fillText('S', cx + 6, cy - 6);
+    }
+
+    function formatFunctionText(e) {
+      let text;
+      if (e === 0) {
+        text = 'f(x) = x\u00B2'; // x²
+      } else if (e > 0) {
+        text = 'f(x) = x\u00B2 + ' + e;
+      } else {
+        text = 'f(x) = x\u00B2 - ' + Math.abs(e);
+      }
+      return text.replace('.', ',');
+    }
+
+    function formatVertexText(e) {
+      const eStr = e.toString().replace('.', ',');
+      return 'Scheitelpunkt S(0 | ' + eStr + ')';
+    }
+
+    function redraw() {
+      const e = parseFloat(sliderE.value);
+
+      drawGrid();
+      drawAxes();
+
+      // Normalparabel einblenden (blau), falls gewünscht
+      if (showNormalCheckbox.checked) {
+        drawParabola(0, '#06c', 1.5);
+      }
+
+      // Verschobene Parabel (rot)
+      drawParabola(e, '#d00', 2.2);
+      drawVertex(e);
+
+      // Anzeige des aktuellen e-Wertes und der Terme
+      eValueSpan.textContent = e.toString().replace('.', ',');
+      funktionDiv.textContent = formatFunctionText(e);
+      scheitelDiv.textContent = formatVertexText(e);
+    }
+
+    sliderE.addEventListener('input', redraw);
+    showNormalCheckbox.addEventListener('change', redraw);
+
+    // Initialer Aufruf
+    redraw();
+  </script>
+</body>
+</html>
